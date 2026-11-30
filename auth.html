@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 / 注册 · 蔬知</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #2ecc71;
+            --primary-dark: #27ae60;
+            --primary-light: #eafaf1;
+            --text: #2c3e50;
+            --text-light: #7f8c8d;
+            --shadow: 0 4px 20px rgba(46, 204, 113, 0.1);
+        }
+        body {
+            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+            color: var(--text);
+            background: linear-gradient(135deg, #eafaf1 0%, #d5f5e3 100%);
+        }
+        .wrap { width: 100%; max-width: 420px; }
+        .back {
+            display: inline-block;
+            margin-bottom: 1rem;
+            color: var(--primary-dark);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .back:hover { text-decoration: underline; }
+        .card {
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            padding: 2rem;
+        }
+        .card h1 { font-size: 1.6rem; color: var(--primary-dark); text-align: center; }
+        .sub { text-align: center; color: var(--text-light); font-size: 0.9rem; margin: 0.4rem 0 1.5rem; }
+        .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.4rem; }
+        .tab {
+            flex: 1;
+            padding: 0.6rem;
+            border: 2px solid var(--primary-light);
+            background: #fff;
+            color: var(--primary-dark);
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.25s;
+        }
+        .tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .form { display: flex; flex-direction: column; gap: 0.5rem; }
+        .form label { font-size: 0.85rem; color: var(--text-light); margin-top: 0.4rem; }
+        .form input {
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            outline: none;
+            transition: border-color 0.25s;
+        }
+        .form input:focus { border-color: var(--primary); }
+        .btn {
+            margin-top: 1rem;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 50px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+        .btn:hover { background: var(--primary-dark); transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .msg { margin-top: 1rem; font-size: 0.9rem; min-height: 1.2rem; text-align: center; }
+        .msg.ok { color: var(--primary-dark); }
+        .msg.err { color: #e74c3c; }
+        .notice {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 12px;
+            padding: 1rem 1.2rem;
+            font-size: 0.9rem;
+            color: #856404;
+            line-height: 1.7;
+        }
+        .foot { text-align: center; color: var(--text-light); font-size: 0.8rem; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <a class="back" href="index.html">← 返回首页</a>
+        <div class="card">
+            <h1>🥬 蔬知</h1>
+            <p class="sub">登录后即可收藏蔬菜、记录答题成绩</p>
+
+            <div id="notice" class="notice" style="display:none;"></div>
+
+            <div id="authBox">
+                <div class="tabs">
+                    <button class="tab active" data-tab="login" type="button">登录</button>
+                    <button class="tab" data-tab="register" type="button">注册</button>
+                </div>
+
+                <form id="loginForm" class="form">
+                    <label>用户名</label>
+                    <input id="loginUser" type="text" autocomplete="username" placeholder="请输入用户名">
+                    <label>密码</label>
+                    <input id="loginPass" type="password" autocomplete="current-password" placeholder="请输入密码">
+                    <button class="btn" type="submit">登录</button>
+                </form>
+
+                <form id="registerForm" class="form" style="display:none;">
+                    <label>用户名</label>
+                    <input id="regUser" type="text" autocomplete="username" placeholder="设置用户名（不可重复）">
+                    <label>密码</label>
+                    <input id="regPass" type="password" autocomplete="new-password" placeholder="设置密码（至少 6 位）">
+                    <button class="btn" type="submit">注册</button>
+                </form>
+
+                <div id="msg" class="msg"></div>
+            </div>
+        </div>
+        <p class="foot">未配置 Supabase 时本页不可用</p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script src="supabase/config.js"></script>
+    <script src="supabase/client.js"></script>
+    <script>
+        (function () {
+            "use strict";
+
+            var notice = document.getElementById("notice");
+            var authBox = document.getElementById("authBox");
+            var msg = document.getElementById("msg");
+
+            function showMsg(text, ok) {
+                msg.textContent = text || "";
+                msg.className = "msg " + (ok ? "ok" : "err");
+            }
+
+            // 未配置 Supabase：显示友好提示，隐藏表单，不报错、不白屏
+            if (!window.SB_READY || !window.sb) {
+                notice.style.display = "block";
+                notice.innerHTML = "尚未配置 Supabase，请先在 <strong>supabase/config.js</strong> 填入 URL 和 anon key。";
+                authBox.style.display = "none";
+                return;
+            }
+
+            // ===== tab 切换 =====
+            var loginForm = document.getElementById("loginForm");
+            var registerForm = document.getElementById("registerForm");
+            document.querySelectorAll(".tab").forEach(function (tab) {
+                tab.addEventListener("click", function () {
+                    document.querySelectorAll(".tab").forEach(function (t) { t.classList.remove("active"); });
+                    tab.classList.add("active");
+                    var isLogin = tab.dataset.tab === "login";
+                    loginForm.style.display = isLogin ? "flex" : "none";
+                    registerForm.style.display = isLogin ? "none" : "flex";
+                    showMsg("", true);
+                });
+            });
+            function switchToLogin() {
+                document.querySelector('.tab[data-tab="login"]').click();
+            }
+
+            // ===== 注册 =====
+            registerForm.addEventListener("submit", async function (e) {
+                e.preventDefault();
+                var username = document.getElementById("regUser").value.trim();
+                var password = document.getElementById("regPass").value;
+                if (!username || !password) { showMsg("请填写用户名和密码", false); return; }
+                if (!/^[A-Za-z0-9_\u4e00-\u9fa5]+$/.test(username)) { showMsg("用户名只能包含中英文、数字或下划线", false); return; }
+                if (password.length < 6) { showMsg("密码至少 6 位", false); return; }
+
+                var btn = registerForm.querySelector(".btn");
+                btn.disabled = true;
+                showMsg("注册中...", true);
+                try {
+                    // Supabase 用邮箱登录，这里把用户名拼成内部邮箱
+                    var res = await window.sb.auth.signUp({
+                        email: username + "@shuzhi.local",
+                        password: password,
+                        options: { data: { username: username } }
+                    });
+                    if (res.error) throw res.error;
+                    showMsg("注册成功，请登录", true);
+                    document.getElementById("regUser").value = "";
+                    document.getElementById("regPass").value = "";
+                    switchToLogin();
+                    document.getElementById("loginUser").value = username;
+                } catch (err) {
+                    showMsg("注册失败：" + (err && err.message ? err.message : "未知错误"), false);
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+
+            // ===== 登录 =====
+            loginForm.addEventListener("submit", async function (e) {
+                e.preventDefault();
+                var username = document.getElementById("loginUser").value.trim();
+                var password = document.getElementById("loginPass").value;
+                if (!username || !password) { showMsg("请填写用户名和密码", false); return; }
+
+                var btn = loginForm.querySelector(".btn");
+                btn.disabled = true;
+                showMsg("登录中...", true);
+                try {
+                    var res = await window.sb.auth.signInWithPassword({
+                        email: username + "@shuzhi.local",
+                        password: password
+                    });
+                    if (res.error) throw res.error;
+                    showMsg("登录成功，正在跳转个人中心...", true);
+                    setTimeout(function () { location.href = "profile.html"; }, 600);
+                } catch (err) {
+                    showMsg("登录失败：" + (err && err.message ? err.message : "用户名或密码错误"), false);
+                    btn.disabled = false;
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
