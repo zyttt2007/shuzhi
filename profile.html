@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 · 蔬知</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #2ecc71;
+            --primary-dark: #27ae60;
+            --primary-light: #eafaf1;
+            --danger: #e74c3c;
+            --text: #2c3e50;
+            --text-light: #7f8c8d;
+            --shadow: 0 4px 20px rgba(46, 204, 113, 0.1);
+        }
+        body {
+            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: #f8faf8;
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        header {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            color: #fff;
+            padding: 0 2rem;
+        }
+        .nav-container {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+            gap: 1rem;
+        }
+        .logo { font-size: 1.4rem; font-weight: 700; }
+        .nav-actions { display: flex; gap: 0.8rem; }
+        .nav-actions a, .nav-actions button {
+            color: #fff;
+            text-decoration: none;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            padding: 0.45rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+        .nav-actions a:hover, .nav-actions button:hover { background: rgba(255,255,255,0.35); }
+        .container { max-width: 900px; margin: 0 auto; padding: 2rem; }
+        .notice {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 12px;
+            padding: 1rem 1.2rem;
+            font-size: 0.9rem;
+            color: #856404;
+        }
+        .card {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            padding: 1.5rem 1.8rem;
+            margin-bottom: 1.5rem;
+        }
+        .card h2 { font-size: 1.2rem; color: var(--primary-dark); margin-bottom: 0.8rem; }
+        .user-line { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+        .avatar {
+            width: 56px; height: 56px; border-radius: 50%;
+            background: var(--primary-light); color: var(--primary-dark);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.6rem; font-weight: 700;
+        }
+        .role-tag {
+            display: inline-block;
+            font-size: 0.75rem;
+            padding: 0.15rem 0.6rem;
+            border-radius: 10px;
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            margin-left: 0.5rem;
+        }
+        .role-tag.admin { background: #fdecea; color: var(--danger); }
+        .fav-list { list-style: none; }
+        .fav-item {
+            display: flex; align-items: center; gap: 0.8rem;
+            padding: 0.7rem 0.9rem;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .fav-item:last-child { border-bottom: none; }
+        .fav-item .fav-emoji { font-size: 1.5rem; }
+        .fav-item .fav-img { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; }
+        .fav-item .fav-name { flex: 1; font-weight: 600; }
+        .fav-item .fav-cat { font-size: 0.78rem; color: var(--text-light); }
+        .btn-small {
+            border: none; background: #fdecea; color: var(--danger);
+            padding: 0.35rem 0.8rem; border-radius: 50px;
+            cursor: pointer; font-size: 0.82rem; font-weight: 600;
+            transition: all 0.25s;
+        }
+        .btn-small:hover { background: var(--danger); color: #fff; }
+        .empty { color: var(--text-light); font-size: 0.9rem; padding: 0.6rem 0; }
+        .score-row { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+        .score-box {
+            background: var(--primary-light);
+            border-radius: 12px;
+            padding: 0.9rem 1.3rem;
+            text-align: center;
+            min-width: 120px;
+        }
+        .score-box .num { font-size: 1.8rem; font-weight: 700; color: var(--primary-dark); }
+        .score-box .lbl { font-size: 0.8rem; color: var(--text-light); }
+        .badge {
+            font-size: 0.85rem; font-weight: 600;
+            padding: 0.35rem 0.9rem; border-radius: 50px;
+        }
+        .badge.pass { background: var(--primary-light); color: var(--primary-dark); }
+        .badge.fail { background: #fff3cd; color: #856404; }
+        a.green-link { color: var(--primary-dark); font-weight: 600; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <div class="logo">🥬 蔬知 · 个人中心</div>
+            <div class="nav-actions">
+                <a href="index.html">返回首页</a>
+                <button id="logoutBtn" type="button">退出登录</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div id="notice" class="notice" style="display:none;"></div>
+
+        <div id="content" style="display:none;">
+            <div class="card">
+                <h2>👤 我的资料</h2>
+                <div class="user-line">
+                    <div class="avatar" id="avatar">🙂</div>
+                    <div>
+                        <div id="userName" style="font-size:1.1rem;font-weight:700;">加载中...</div>
+                        <div id="userRole" style="font-size:0.85rem;color:var(--text-light);">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>⭐ 我的收藏</h2>
+                <ul class="fav-list" id="favList"><li class="empty">加载中...</li></ul>
+            </div>
+
+            <div class="card">
+                <h2>🏆 我的成绩</h2>
+                <div class="score-row" id="scoreRow">
+                    <span class="empty">加载中...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script src="supabase/config.js"></script>
+    <script src="supabase/client.js"></script>
+    <script>
+        (function () {
+            "use strict";
+
+            var notice = document.getElementById("notice");
+            var content = document.getElementById("content");
+
+            function showNotice(html) {
+                notice.style.display = "block";
+                notice.innerHTML = html;
+            }
+
+            // 未配置 Supabase：友好提示，不跳转、不报错
+            if (!window.SB_READY || !window.sb) {
+                showNotice("尚未配置 Supabase，个人中心暂不可用。请先在 <strong>supabase/config.js</strong> 填入 URL 和 anon key，并先到 <a class='green-link' href='auth.html'>登录页</a>。");
+                document.getElementById("logoutBtn").style.display = "none";
+                return;
+            }
+
+            var currentUser = null;
+
+            document.getElementById("logoutBtn").addEventListener("click", async function () {
+                try { await window.sb.auth.signOut(); } catch (e) { /* 忽略 */ }
+                location.href = "auth.html";
+            });
+
+            async function init() {
+                // 未登录 → 跳登录页
+                currentUser = await window.sbGetCurrentUser();
+                if (!currentUser) { location.href = "auth.html"; return; }
+
+                content.style.display = "block";
+
+                // 资料
+                var profile = await window.sbGetProfile(currentUser.id);
+                var displayName = (profile && (profile.nickname || profile.username)) || (currentUser.email || "用户");
+                document.getElementById("userName").textContent = displayName;
+                document.getElementById("avatar").textContent = (displayName.charAt(0) || "🙂").toUpperCase();
+                var isAdmin = profile && profile.role === "admin";
+                var roleEl = document.getElementById("userRole");
+                roleEl.innerHTML = "角色：" +
+                    (isAdmin ? "<span class='role-tag admin'>管理员</span>" : "<span class='role-tag'>普通用户</span>") +
+                    (isAdmin ? " · <a class='green-link' href='admin.html'>进入管理后台</a>" : "");
+
+                loadFavorites();
+                loadScore();
+            }
+
+            // ===== 我的收藏 =====
+            async function loadFavorites() {
+                var ul = document.getElementById("favList");
+                try {
+                    var res = await window.sb
+                        .from("favorites")
+                        .select("id, veg_id, vegetables(name, emoji, image_path, categories(name))")
+                        .order("created_at", { ascending: false });
+                    if (res.error) throw res.error;
+                    var rows = res.data || [];
+                    if (!rows.length) {
+                        ul.innerHTML = "<li class='empty'>还没有收藏，去<a class='green-link' href='index.html'>蔬菜大全</a>看看吧~</li>";
+                        return;
+                    }
+                    ul.innerHTML = rows.map(function (r) {
+                        var v = r.vegetables || {};
+                        var img = window.sbImageUrl(v.image_path);
+                        var cat = v.categories ? v.categories.name : "";
+                        var pic = img
+                            ? "<img class='fav-img' src='" + img + "' alt='" + (v.name || "") + "'>"
+                            : "<span class='fav-emoji'>" + (v.emoji || "🥬") + "</span>";
+                        return "<li class='fav-item'>" + pic +
+                            "<span class='fav-name'>" + (v.name || "未知蔬菜") +
+                            " <span class='fav-cat'>" + cat + "</span></span>" +
+                            "<button class='btn-small' data-id='" + r.id + "' type='button'>取消收藏</button></li>";
+                    }).join("");
+
+                    ul.querySelectorAll(".btn-small").forEach(function (btn) {
+                        btn.addEventListener("click", function () { removeFavorite(btn.dataset.id, btn); });
+                    });
+                } catch (e) {
+                    console.warn("[蔬知] 读取收藏失败：", e);
+                    ul.innerHTML = "<li class='empty'>收藏加载失败，请稍后再试。</li>";
+                }
+            }
+
+            async function removeFavorite(favId, btn) {
+                if (!favId) return;
+                btn.disabled = true;
+                try {
+                    var res = await window.sb.from("favorites").delete().eq("id", favId);
+                    if (res.error) throw res.error;
+                    var li = btn.closest(".fav-item");
+                    if (li) li.remove();
+                    var ul = document.getElementById("favList");
+                    if (ul && !ul.querySelector(".fav-item")) {
+                        ul.innerHTML = "<li class='empty'>还没有收藏，去<a class='green-link' href='index.html'>蔬菜大全</a>看看吧~</li>";
+                    }
+                } catch (e) {
+                    console.warn("[蔬知] 取消收藏失败：", e);
+                    alert("取消收藏失败：" + (e && e.message ? e.message : "未知错误"));
+                    btn.disabled = false;
+                }
+            }
+
+            // ===== 我的成绩 =====
+            async function loadScore() {
+                var row = document.getElementById("scoreRow");
+                try {
+                    var res = await window.sb.rpc("my_best_score");
+                    if (res.error) throw res.error;
+                    var data = Array.isArray(res.data) ? res.data[0] : res.data;
+                    var best = data && data.best_score != null ? data.best_score : 0;
+                    var count = data && data.practice_count != null ? data.practice_count : 0;
+                    var pass = Number(best) >= 80;
+                    row.innerHTML =
+                        "<div class='score-box'><div class='num'>" + best + "</div><div class='lbl'>最高分</div></div>" +
+                        "<div class='score-box'><div class='num'>" + count + "</div><div class='lbl'>练习次数</div></div>" +
+                        "<span class='badge " + (pass ? "pass" : "fail") + "'>" +
+                        (pass ? "🎉 已达标（≥80 分）" : "继续加油，目标 80 分") + "</span>";
+                } catch (e) {
+                    console.warn("[蔬知] 读取成绩失败：", e);
+                    row.innerHTML = "<span class='empty'>成绩加载失败，请稍后再试。</span>";
+                }
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
